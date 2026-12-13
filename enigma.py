@@ -184,7 +184,7 @@ class Plugboard:
             (1, 0, 2)
         """
         if not isinstance(signal, int) or isinstance(signal, bool) or not (0 <= signal < 26):
-            raise ValueError("Must be an integer in 0..25")
+            raise ValueError("Must be an integer in 0..25") #0..25 = 0-25 from UML
         return self._mapping[signal]
 
 
@@ -219,6 +219,10 @@ class Rotor:
         inverse = [0] * 26
         for i, output in enumerate(self._forward):
             inverse[output] = i
+
+
+
+
         self._reverse = tuple(inverse)
         self._notch = _index(notch)
         self._position = 0
@@ -364,9 +368,18 @@ class Reflector:
             ...
             ValueError: Reflector must pair different contacts reciprocally
         """
-        # TODO 5: Build self._mapping using _permutation(wiring).
-        # Reject any map with map[i] == i or map[map[i]] != i.
-        raise NotImplementedError("TODO 5: Reflector.__init__")
+        map = _permutation(wiring)
+
+        for i, partner in enumerate(map):
+            if partner == i:
+                raise ValueError("Reflector must pair different contacts reciprocally")
+
+
+            if map[partner] != i:
+                raise ValueError("Reflector must pair different contacts reciprocally")
+            #if mapping[partner] != i:
+
+        self._mapping = map
 
     def reflect(self, signal):
         """Return the contact paired with the integer ``signal`` index.
@@ -378,8 +391,10 @@ class Reflector:
             >>> (reflector.reflect(0), reflector.reflect(24))
             (24, 0)
         """
-        # TODO 5: Return the mapped integer (0..25).
-        raise NotImplementedError("TODO 5: Reflector.reflect")
+        if not isinstance(signal, int) or isinstance(signal, bool) or not (0 <= signal < 26):
+            raise ValueError("Must be an integer in 0..25")
+        
+        return self._mapping[signal]
 
 
 class EnigmaMachine:
@@ -406,8 +421,20 @@ class EnigmaMachine:
             >>> machine.positions
             'ADU'
         """
-        # TODO 6: Reject duplicate rotor names and store each component.
-        raise NotImplementedError("TODO 6: EnigmaMachine.__init__")
+        rotor_names = [left.name, middle.name, right.name]
+        le_Set = set(rotor_names)
+        i = 3
+
+
+        if len(le_Set) != i:
+            raise ValueError("Rotors must be three distinct types")
+
+        self._left = left #(L) I
+        self._middle = middle #(M) II
+        self._right = right #(R) III
+        self._reflector = reflector #Reflect..duhhhhh
+        self._plugboard = plugboard #SWapping in moviee
+
 
     @property
     def positions(self):
@@ -417,8 +444,8 @@ class EnigmaMachine:
             >>> make_machine(positions="BFX").positions
             'BFX'
         """
-        # TODO 6: Return L-M-R window letters, for example 'ADU'.
-        raise NotImplementedError("TODO 6: EnigmaMachine.positions")
+        return f"{self._left.position}{self._middle.position}{self._right.position}"
+
 
     def set_positions(self, letters):
         """Reset all rotor windows to the three letters supplied.
@@ -438,8 +465,19 @@ class EnigmaMachine:
             >>> machine.positions  # Invalid input must not change positions.
             'ADU'
         """
-        # TODO 6: Validate all three letters FIRST, then reset positions.
-        raise NotImplementedError("TODO 6: EnigmaMachine.set_positions")
+        if not isinstance(letters, str) or len(letters) != 3:
+            raise ValueError("Expected 3 letters A-Z")
+
+        upper_letters = letters.upper()
+
+        #Validate all three letters BEFORE changing naja
+        for letter in upper_letters:
+            _index(letter)
+
+        self._left.position = upper_letters[0] #open ELAB Aj.Milk for ref
+        self._middle.position = upper_letters[1] #the first one he did with Pokemon
+        self._right.position = upper_letters[2] #might help you with the access list
+
 
     def _step_rotors(self):
         """Advance rotors before encrypting a letter, including double-step.
@@ -460,10 +498,19 @@ class EnigmaMachine:
             >>> machine._step_rotors(); machine.positions
             'BFX'
         """
-        # TODO 7: Check middle and right notch states BEFORE movement.
-        # Right moves always; middle moves if right OR middle is at its
-        # notch; left moves if middle is at its notch.
-        raise NotImplementedError("TODO 7: EnigmaMachine._step_rotors")
+        middle_at_notch = self._middle.at_notch
+        right_at_notch = self._right.at_notch
+
+
+        if middle_at_notch:
+            self._left.advance() 
+        #go forward from exercise
+
+        if right_at_notch or middle_at_notch:
+            self._middle.advance()
+        #double step!!!!!!!!!!!!!!!!!joebhnhegnlmebganmlfebmyrojnhnjonjoethnjwethwnjoh
+
+        self._right.advance()
 
     def encipher_letter(self, letter):
         """Encrypt one A-Z letter; uppercase input is not required.
@@ -483,10 +530,25 @@ class EnigmaMachine:
             >>> machine.positions  # Stepping happened first: AAA -> AAB.
             'AAB'
         """
-        # TODO 8: Convert to index; step BEFORE electrical traversal;
-        # plugboard -> right/middle/left forward -> reflector ->
-        # left/middle/right backward -> plugboard -> letter.
-        raise NotImplementedError("TODO 8: EnigmaMachine.encipher_letter")
+        if not isinstance(letter, str) or len(letter) != 1:
+            raise ValueError("expected one letter a-z")
+
+        var1 = letter.upper()
+        s1 = _index(var1)
+        self._step_rotors()
+        s1 = self._plugboard.swap(s1)
+        s1 = self._right.forward(s1)
+        s1 = self._middle.forward(s1)
+        s1 = self._left.forward(s1)
+        s1 = self._reflector.reflect(s1)
+        #----
+        s1 = self._left.backward(s1)
+        s1 = self._middle.backward(s1)
+        s1 = self._right.backward(s1)
+        s1 = self._plugboard.swap(s1)
+
+
+        return ALPHABET[s1]
 
     def process_text(self, message):
         """Encrypt a full message and return uppercase letters only.
@@ -511,9 +573,18 @@ class EnigmaMachine:
             >>> machine.positions  # No letters: no stepping.
             'AAA'
         """
-        # TODO 8: Process uppercase A-Z; drop other characters without
-        # advancing the rotors. Return a ciphertext string.
-        raise NotImplementedError("TODO 8: EnigmaMachine.process_text")
+        if not isinstance(message, str):
+            raise ValueError("Message must be a string")
+
+
+        encrypted = []
+        for char in message.upper():
+            if char in ALPHABET:
+                var2= self.encipher_letter(char)
+                encrypted.append(var2)
+
+        
+        return "".join(encrypted)
 
 
 def make_machine(positions="AAA", pairs=(), order=("I", "II", "III")):
