@@ -16,7 +16,7 @@ should also write their own tests for error handling and unusual inputs.
 
 import unittest
 
-from enigma_starter_simplified import (
+from enigma import (
     ALPHABET,
     REFLECTOR_B,
     Plugboard,
