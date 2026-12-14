@@ -46,10 +46,24 @@ def crib_alignments(ciphertext: str, crib: str) -> list[int]:
     >>> crib_alignments('AXYZ', 'A')
     [1, 2, 3]
     """
-    # TODO 1: Slide the crib over the ciphertext. Discard every offset
-    # with any plaintext/ciphertext letter collision (Enigma never
-    # enciphers a letter to itself). Return sorted zero-based offsets.
-    raise NotImplementedError('TODO 1: crib_alignments')
+    ct = normalize(ciphertext)
+    cr = normalize(crib)
+
+    if not cr or len(cr) > len(ct):
+        return []
+
+    vl_offset = []
+
+    for offset in range(len(ct) - len(cr) + 1):
+        collision = False
+        for j in range(len(cr)):
+            if cr[j] == ct[offset + j]:
+                collision = True
+                break
+        if not collision:
+            vl_offset.append(offset)
+
+    return vl_offset
 
 
 class CribMenu:
@@ -88,13 +102,37 @@ class CribMenu:
 
     def degrees(self) -> dict[str, int]:
         """Count incident edges; a repeated letter may make a useful test letter."""
-        # TODO 2: Return the incident edge count for each letter.
-        raise NotImplementedError('TODO 2: CribMenu.degrees')
+        count = {}
+        for index, plain, cipher in self.edges:
+            if plain not in count:
+                count[plain] = 0
+            count[plain] += 1
+            if cipher not in count:
+                count[cipher] = 0
+            count[cipher] += 1
 
+        return count
+    
     def suggested_test_letter(self) -> str:
         """Choose a frequently occurring letter in the menu (ties alphabetical)."""
-        # TODO 2: Prefer the highest-degree letter; alphabetically on ties.
-        raise NotImplementedError('TODO 2: suggested_test_letter')
+        count = self.degrees()
+        if not count:
+            raise ValueError('no edges')
+
+        best_count = -1
+        best_letter = None
+
+
+
+
+        for letter in sorted(count):
+            if count[letter] > best_count:
+                best_count = count[letter]
+                best_letter = letter
+
+
+
+        return best_letter
 
 
 def _core_tables(order: tuple[str, str, str], positions: str, last_index: int) -> list[tuple[int, ...]]:
@@ -103,15 +141,43 @@ def _core_tables(order: tuple[str, str, str], positions: str, last_index: int) -
     No plugboard. Rotor stepping occurs once BEFORE each table is sampled.
     It reuses Phase 1's public Rotor interface, not private machine fields.
     """
-    # TODO 4: Construct three Phase 1 Rotor objects and a Reflector.
     # For i in range(last_index + 1):
     #   * check notch states BEFORE movement
     #   * advance the necessary rotors
     #   * for every contact x=0..25, calculate rotor-only transformation
     #     R_i(x) using forward rotor trip, reflector, backward rotor trip
     # Return a list of length last_index+1, each a tuple of 26 indices.
-    raise NotImplementedError('TODO 4: _core_tables')
+    pos = normalize(positions)
+    left = Rotor(*ROTOR_SPECS[order[0]], pos[0])
+    middle = Rotor(*ROTOR_SPECS[order[1]], pos[1])
+    right = Rotor(*ROTOR_SPECS[order[2]], pos[2])
+    reflector = Reflector(REFLECTOR_B)
 
+    tables = []
+    for blah in range(last_index + 1):
+        middle_n = middle.at_notch()
+        right_n = right.at_notch()
+
+        if middle_n:
+            left.step()
+            middle.step()
+        elif right_n:
+            middle.step()
+        right.step()
+
+        row = []
+        for x in range(26):
+            c = right.forward(x)
+            c = middle.forward(c)
+            c = left.forward(c)
+            c = reflector.reflect(c)
+            c = left.backward(c)
+            c = middle.backward(c)
+            c = right.backward(c)
+            row.append(c)
+        tables.append(tuple(row))
+
+    return tables
 
 def _assign(mapping: dict[str, str], a: str, b: str) -> bool:
     """Try to extend an involution with a <-> b; raise on contradiction."""
@@ -164,13 +230,54 @@ class BombeSimulator:
         >>> c = make_machine(positions='ABC').process_text('HELLOWORLD')
         >>> ('I', 'II', 'III'), 'ABC', 0  # doctest: +SKIP
         """
-        # TODO 3: Exhaustively try each allowed rotor order, three-letter
         # starting windows, and valid crib offset using make_machine(...).
         # Decrypt from index 0, since stepping before the crib still matters.
         # Return ALL matches as (order_tuple, windows, offset), in exploration
         # order, not just the first match.
-        raise NotImplementedError('TODO 3: search_no_plugboard')
+        if orders is None:
+            allowed_orders = list(permutations(('I', 'II', 'III'), 3))
+        else:
+            allowed_orders = []
+            for o in orders:
+                allowed_orders.append(tuple(o))
 
+        if positions is None:
+            allowed_positions = []
+            for p in product(ALPHABET, repeat=3):
+                allowed_positions.append(''.join(p))
+        else:
+            allowed_positions = []
+            for p in positions:
+                allowed_positions.append(normalize(p))
+
+        valid_offsets = self.alignments()
+
+        #valid_setss= []
+
+        if offsets is None:
+            allowed_offsets = valid_offsets
+        else:
+            allowed_offsets = []
+            for o in offsets:
+                if o in valid_offsets:
+                    allowed_offsets.append(o)
+
+        matches = []
+        crib_len = len(self._crib)
+
+        for order in allowed_orders:
+            for windows in allowed_positions:
+                for offset in allowed_offsets:
+                    machine = make_machine(positions=windows, order=order, pairs=())
+                    text_slice = self._ciphertext[:offset + crib_len]
+                    decoded_prefix = machine.process_text(text_slice)
+                    if decoded_prefix[offset:] == self._crib:
+                        matches.append((order, windows, offset))
+
+        return matches
+
+        #im gonna lose my mind on this
+    
     def propagate(self, menu: CribMenu, order: tuple[str, str, str], positions: str,
                   test_letter: str, guessed_partner: str, max_pairs: int = 10) -> dict:
         """Propagate one hypothesis S(test_letter)=guessed_partner across menu edges.
