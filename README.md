@@ -27,3 +27,21 @@ Project limitations:
 + Spaces, numbers, and punctuation are ignored and stripped out without stepping the rotors.
 
 + It runs in a text-based console only (no graphical keyboard or lampboard).
+
+----------------------------
+
+Additional Note: I renamed the file enigma_starter_simplified.py to enigma.py and bombe.... to bombe.py, mainly due to simplicity but also because there's a requirement in one line that tells to copy to enigma.py but this filename to mismatch with all the other part of the requirement files so, I'm noting it here for the record. :D
+
+----------------------------
+
+PHASE 2
+
+As mentioned in the additional note, the filename is renamed. So, please used this for doctest/unittest, sorry for the inconvinience.
+
++ python -m doctest -v bombe.py
+
++ python -m unittest -v test_bombe_public_simplified.py
+
++ python bombe.py
+
+Now, Bombe, I haven't had the same fun as the ENIGMA. mainly because the thing is harder and time-crunch.
