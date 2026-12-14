@@ -81,5 +81,40 @@ class TestBombePublic(unittest.TestCase):
         self.assertFalse(wrong['matches_crib'])
 
 
+
+    def test_09_invalid_crib(self):
+        with self.assertRaises(ValueError):
+            BombeSimulator('QAXD', '')
+        with self.assertRaises(ValueError):
+            BombeSimulator('QAXD', '123!')
+        with self.assertRaises(ValueError):
+            CribMenu('AXYZ', 'A', 0)
+
+    def test_10_contradiction(self):
+        attack = BombeSimulator(PUBLIC_CIPHERTEXT, PUBLIC_CRIB)
+        menu = attack.menu(0)
+        with self.assertRaises(ValueError):
+            attack.propagate(menu, ORDER, 'ABC', 'C', 'Z')
+        with self.assertRaises(ValueError):
+            attack.propagate(menu, ORDER, 'ABC', 'C', 'M', max_pairs=2)
+
+    def test_11_false_positive_and_nonunique(self):
+        ct = make_machine(positions='ABC').process_text('HELLO')
+        short_attack = BombeSimulator(ct, 'H')
+        matches = short_attack.search_no_plugboard(
+            orders=[ORDER], offsets=[0], positions=['AA' + c for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'] + ['ABC']
+        )
+        self.assertGreater(len(matches), 1)
+
+        menu = CribMenu('QAZB', 'HI', 1)
+        attack = BombeSimulator('QAZB', 'HI')
+        stop = attack.propagate(menu, ORDER, 'AAA', 'H', 'X')
+        self.assertEqual(stop['unresolved_edges'], 1)
+
+        checker = CandidateChecker('QAZB', 'HI', 1)
+        result = checker.check(ORDER, 'AAA', stop['pairs'])
+        self.assertFalse(result['matches_crib'])
+
+
 if __name__=='__main__':
     unittest.main()

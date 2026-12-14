@@ -11,9 +11,13 @@ As for the project phase 1, all is well, doctests and unittests. There is a defa
 To run the thing,
 open enigma.py as required naming from handout
 
-python -m doctest -v enigma.py
+python -m doctest -v enigma.py 
 python -m unittest -v test_enigma_public_simplified.py
 python -m unittest -v test_enigma_student.py
+
+# PLEASE READ
+
+Note that enigma.py and test_enigma_student is the file that I worked on!!!
 
 --------------------
 
@@ -45,3 +49,7 @@ As mentioned in the additional note, the filename is renamed. So, please used th
 + python bombe.py
 
 Now, Bombe, I haven't had the same fun as the ENIGMA. mainly because the thing is harder and time-crunch.
+
+# PLZ READ
+
+Note that bombe.py and test_bombe_public_simplified is the file that I worked on!!!
